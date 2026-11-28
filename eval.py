@@ -32,6 +32,9 @@ def score(report: DriftReport) -> tuple[int, int, int]:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and not sys.argv[1].isdigit():
+        print(__doc__)
+        return
     runs = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     n = len(EXPECTED)
     for r in range(1, runs + 1):

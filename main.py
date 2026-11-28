@@ -54,11 +54,13 @@ def check(repo: str, approve=ask_human, run_tag: str = "") -> DriftReport | str:
                                      timeout_seconds=600).text
                 except AgentOutputValidationError as exc:
                     text = exc.raw_text
-                # no tool call = no work done (empty answer or canned guardrail reply, #870)
-                if TOOL_CALLS["read"] == 0:
+                # No read-tool call and no report = no work done (empty answer or canned guardrail
+                # reply, #870). Both signals are needed: the counter can stay 0 when the SDK
+                # serves an idempotent tool from its cache, and the model may skip write_report.
+                wrote = report_written_since(repo, started)
+                if TOOL_CALLS["read"] == 0 and not wrote:
                     raise NoWorkDone(text)
-                # did the work but skipped write_report: use the turn 1 reply as the report
-                report_md = latest_report(repo) if report_written_since(repo, started) else text
+                report_md = latest_report(repo) if wrote else text
                 # turn 2: without thread_id it would start a new thread, and turn 1 may have raised
                 # (no result, so no thread_id; FINDINGS.md #10), so pass the report itself
                 result = agent.run(f"{JSON_ONLY}\n\nReport for repo {repo}:\n{report_md}",
@@ -78,6 +80,9 @@ def check(repo: str, approve=ask_human, run_tag: str = "") -> DriftReport | str:
 
 
 def main() -> None:
+    if len(sys.argv) < 2 or sys.argv[1] in {"-h", "--help"}:
+        print(__doc__)
+        return
     repo = sys.argv[1]
     ci = "--ci" in sys.argv
     try:

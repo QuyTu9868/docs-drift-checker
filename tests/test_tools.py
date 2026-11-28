@@ -73,3 +73,11 @@ def test_read_tools_are_counted():
     tools.list_doc_files(REPO)
     tools.search_code(REPO, "TODO_PATH")
     assert tools.TOOL_CALLS["read"] == 2
+
+
+def test_nested_subprojects_are_skipped():
+    root = str(Path(REPO).parent)   # the checker repo: demo_repo/ and demo_clean/ are sub-projects
+    assert "demo_repo/README.md" not in tools.list_docs(root)
+    assert "README.md" in tools.list_docs(root)
+    assert not [h for h in tools.grep_code(root, r"TODO_PATH") if h.startswith("demo_repo/")]
+    assert "NOTES_PATH" not in tools.code_surface(root)["env_vars"]

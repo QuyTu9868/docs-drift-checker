@@ -23,14 +23,26 @@ def _safe_path(repo: str, rel: str) -> Path:
     return p
 
 
+def _files(root: Path, glob: str):
+    """Files under root, minus SKIP_DIRS and nested sub-projects.
+
+    A sub-folder with its own README.md (e.g. examples/foo) is a separate project: its docs and
+    code would otherwise mix into the root's checks. Point the checker at it directly instead.
+    """
+    subprojects = [p.parent for p in root.rglob("README.md")
+                   if p.parent != root and not (set(p.relative_to(root).parts) & SKIP_DIRS)]
+    for p in root.rglob(glob):
+        if set(p.relative_to(root).parts) & SKIP_DIRS:
+            continue
+        if any(sub in p.parents for sub in subprojects):
+            continue
+        yield p
+
+
 def list_docs(repo: str) -> list[str]:
-    """Markdown files in the repo (relative paths)."""
+    """Markdown files in the repo (relative paths), without nested sub-projects."""
     root = Path(repo).resolve()
-    out = []
-    for p in root.rglob("*.md"):
-        if not (set(p.relative_to(root).parts) & SKIP_DIRS):
-            out.append(p.relative_to(root).as_posix())
-    return sorted(out)
+    return sorted(p.relative_to(root).as_posix() for p in _files(root, "*.md"))
 
 
 def read_text(repo: str, rel: str) -> str:
@@ -45,9 +57,8 @@ def grep_code(repo: str, pattern: str) -> list[str]:
     root = Path(repo).resolve()
     rx = re.compile(pattern)
     hits = []
-    for p in root.rglob("*"):
-        if (not p.is_file() or p.suffix in {".md", ".pyc", ".png", ".jpg", ".mp4"}
-                or set(p.relative_to(root).parts) & SKIP_DIRS):
+    for p in _files(root, "*"):
+        if not p.is_file() or p.suffix in {".md", ".pyc", ".png", ".jpg", ".mp4"}:
             continue
         try:
             for i, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
@@ -112,9 +123,7 @@ def code_surface(repo: str) -> dict[str, list[str]]:
             found["console_scripts"].update(f"{name} -> {target}" for name, target in scripts.items())
         except tomllib.TOMLDecodeError:
             pass
-    for p in root.rglob("*.py"):
-        if set(p.relative_to(root).parts) & SKIP_DIRS:
-            continue
+    for p in _files(root, "*.py"):
         text = p.read_text(encoding="utf-8", errors="replace")
         found["env_vars"].update(ENV_RX.findall(text))
         found["commands"].update(CMD_RX.findall(text))
