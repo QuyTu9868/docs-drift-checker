@@ -10,6 +10,7 @@ from pathlib import Path
 from openminion import AgentOutputValidationError, ProviderError
 
 from drift.agent import JSON_ONLY, DriftReport, build_agent
+from drift.tools import TOOL_CALLS
 
 TASK = "Check the docs of the repo at {repo} for drift from the code. Start with list_doc_files."
 MAX_TRIES = 4  # retries on transient provider errors
@@ -45,6 +46,7 @@ def check(repo: str, approve=ask_human, run_tag: str = "") -> DriftReport | str:
     for attempt in range(1, MAX_TRIES + 1):
         try:
             started = time.time()
+            TOOL_CALLS["read"] = 0
             with build_agent(repo, run_tag) as agent:
                 text = ""
                 try:  # turn 1: do the work; it usually ends in prose, which output_type rejects
@@ -52,12 +54,14 @@ def check(repo: str, approve=ask_human, run_tag: str = "") -> DriftReport | str:
                                      timeout_seconds=600).text
                 except AgentOutputValidationError as exc:
                     text = exc.raw_text
-                # no report file = no work done (empty answer or canned guardrail reply, #870)
-                if not report_written_since(repo, started):
+                # no tool call = no work done (empty answer or canned guardrail reply, #870)
+                if TOOL_CALLS["read"] == 0:
                     raise NoWorkDone(text)
-                # turn 2: the SDK does not carry turn 1 into turn 2 even in the same session
-                # (FINDINGS.md), so pass the saved report in the message itself
-                result = agent.run(f"{JSON_ONLY}\n\nReport for repo {repo}:\n{latest_report(repo)}",
+                # did the work but skipped write_report: use the turn 1 reply as the report
+                report_md = latest_report(repo) if report_written_since(repo, started) else text
+                # turn 2: without thread_id it would start a new thread, and turn 1 may have raised
+                # (no result, so no thread_id; FINDINGS.md #10), so pass the report itself
+                result = agent.run(f"{JSON_ONLY}\n\nReport for repo {repo}:\n{report_md}",
                                    approval_callback=approve, timeout_seconds=300)
                 return result.output or result.text
         except ProviderError as exc:

@@ -47,7 +47,35 @@ Environment: Windows 11, Python 3.14, OpenMinion 0.1.24, Gemini (`gemini-3.1-fla
    answered at once with an empty JSON (`claims_checked: 0`). Telemetry shows `brain.entry` with
    `route: respond` and `tool_call_names: []`. Workaround: no format in the instructions; ask for
    JSON in a second turn after the tool work. Related to #853 (the schema has to go somewhere).
-10. **A second `agent.run` on the same `Agent` did not see the first turn.** Turn 1 found and saved 4
-   findings; turn 2 in the same `with Agent(...)` block, same `session_id`, asked "reply with the
-   JSON for the findings above" and got `{"claims_checked": 0, "findings": []}`. Workaround: pass the
-   saved report text in the turn 2 message.
+10. **`session_id` alone does not continue a conversation.** Two `agent.run` calls on the same
+   `Agent` (same `session_id`) start two threads: telemetry shows a new `::conv:<uuid>` per run, and
+   turn 2 answered "I do not have a record of a code word". Passing `thread_id=r1.thread_id` on turn
+   2 fixes it (it then answered `PELICAN-4817`). Not a bug, but easy to miss: the getting-started
+   docs talk about sessions, and nothing says follow-ups need `thread_id`. Also, when turn 1 raises
+   `AgentOutputValidationError` there is no result object, so its `thread_id` is lost; we pass the
+   saved report text in turn 2 instead. Repro:
+   ```python
+   r1 = agent.run("Remember this code word: PELICAN-4817. Reply only OK.")
+   agent.run("What code word did I ask you to remember?")                         # forgets
+   agent.run("What code word did I ask you to remember?", thread_id=r1.thread_id) # remembers
+   ```
+
+## What we learned (product feedback, most important first)
+
+1. **A run should say whether it did the work.** Findings 1, 7 and 9 all end the same way: the run
+   looks completed, but no tool ran or a guardrail replied. A `result.status` (for example
+   `completed`, `clarify`, `guardrail_stopped`) plus the list of tool calls made would let an app
+   tell a real answer from a canned one without reading the reply text. We had to check for a
+   written report file instead.
+2. **`output_type` should send the schema to the model**, or the docs should say it only parses
+   (#853). Putting the format in `instructions` has a cost (finding 9), so the SDK is the right owner.
+3. **Typed, retryable provider errors.** 429 is `RATE_LIMITED`, but 503 and timeouts are a generic
+   `PROVIDER_ERROR` (finding 8). One `retryable` flag on `ProviderError` would remove string matching.
+4. **Show callback signatures in the getting-started docs**, and let callback exceptions reach the
+   caller (#852).
+5. **Document that follow-ups need `thread_id`** (finding 10), and put `thread_id` on
+   `AgentOutputValidationError` so a failed parse can still be continued.
+
+What worked well: the `@tool(min_scope="READ_ONLY", idempotent=True)` / `@tool()` split made the
+safety model easy, and telemetry (`brain.entry`, `brain.task_context.rejected`) was enough to find
+root causes without reading SDK source.

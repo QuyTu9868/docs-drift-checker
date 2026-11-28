@@ -21,7 +21,8 @@ Real output on the demo repo (from a saved report):
 | `python todo.py list --done` | Flag `--done` does not exist, code has `--all` | HIGH |
 | `TODO_FILE` (env var) | Code reads `TODO_PATH` | MEDIUM |
 
-- Found all 4 planted mismatches in 5 of 5 eval runs ([results](#result-on-the-demo-repo)).
+- Found all 4 planted mismatches in every completed eval run, with 0 false positives on a clean
+  control repo ([results](#result-on-the-demo-repo)).
 - 10 OpenMinion rough edges written up in [FINDINGS.md](FINDINGS.md); 3 filed upstream
   ([#852](https://github.com/openminion/openminion/issues/852),
   [#853](https://github.com/openminion/openminion/issues/853),
@@ -46,7 +47,7 @@ Real output on the demo repo (from a saved report):
 | `@tool(min_scope="READ_ONLY", idempotent=True)` | 5 read-only tools run without prompting: `list_doc_files`, `read_file`, `search_code`, `run_help`, `list_code_surface` (env vars, subcommands and flags the code really defines, so fixes name the right replacement) |
 | `@tool()` + `approval_callback` | `write_report` is a write, so the CLI asks y/n before it runs |
 | `Agent(output_type=...)` | Structured `DriftReport` (findings, severity, fixes) |
-| `session_id` | One session per repo |
+| `session_id` / `thread_id` | Stable session per repo; follow-ups need `thread_id` (see FINDINGS #10) |
 
 Safety limits in [drift/tools.py](drift/tools.py): paths cannot escape the repo, and the only command
 that can run is `python <script> --help|-h|--version` (no shell).
@@ -83,21 +84,23 @@ To run it on every pull request, copy [examples/docs-drift.yml](examples/docs-dr
 
 `python eval.py 5` with `gemini-3.1-flash-lite`:
 
-| run | detected | correct fix | extra findings |
-|---|---|---|---|
-| 1 | 4/4 | 3/4 | 0 |
-| 2 | 4/4 | 3/4 | 0 |
-| 3 | 4/4 | 3/4 | 1 |
-| 4 | 4/4 | 3/4 | 0 |
-| 5 | 4/4 | 2/4 | 0 |
+| run | demo_repo: detected | correct fix | extra findings | demo_clean: false positives |
+|---|---|---|---|---|
+| 1 | 4/4 | 3/4 | 0 | 0 |
+| 2 | 4/4 | 3/4 | 0 | 0 |
+| 3 | 4/4 | 4/4 | 0 | 0 |
+| 4 | failed: `NoWorkDone` (canned reply, [#870](https://github.com/openminion/openminion/issues/870)) | | | 0 |
+| 5 | 4/4 | 3/4 | 0 | 0 |
 
-All 4 planted mismatches were found in every run. The usual miss is `remove 3`: the agent says
-"remove from docs" while the answer key expects `done <id>`. That key is debatable (`done` marks a
-task finished, it does not delete it), so we left the prompt alone rather than tune it to the key.
-The extra finding is a real one: `done` exists in the code but is not documented.
+- `demo_repo` has 4 planted mismatches ([EXPECTED_DRIFT.md](EXPECTED_DRIFT.md)). Every completed
+  run found all 4. The usual miss is `remove 3`: the agent says "remove from docs" where the key
+  expects `done <id>`. That key is debatable (`done` marks a task finished, it does not delete it).
+- `demo_clean` is a control repo whose README is correct. 0 false positives in 5 runs.
+- Run 4 is the SDK bug from #870. The app detects that no tool ran and fails loudly instead of
+  reporting "no drift".
 
 How it runs: turn 1 does the work with tools and saves the report (needs approval). Turn 2 turns
-that report into the `DriftReport` JSON. If no report was written, the run fails with `NoWorkDone`
+that report into the `DriftReport` JSON. If no read tool was called, the run fails with `NoWorkDone`
 instead of returning an empty "no drift" result.
 
 ## Building blocks tested and what we learned

@@ -6,3 +6,5 @@ demo_repo/reports/
 .pytest_cache/
 .openminion/
 *.pyc
+private_notes/
+demo_clean/reports/

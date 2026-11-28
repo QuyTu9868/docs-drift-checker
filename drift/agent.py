@@ -14,7 +14,9 @@ INSTRUCTIONS = """You are Docs Drift Checker. Report where markdown docs disagre
 4. Report only claims a tool result disproves. suggested_fix names the real name from
    list_code_surface. For a missing command, check command_usage: a real command taking
    the same kind of argument (e.g. an id) is likely its new name,
-   else "remove from docs". Severity: HIGH breaks, MEDIUM misleads, LOW cosmetic.
+   else "remove from docs". Severity: HIGH = following the docs
+   fails (missing command, or code errors without an undocumented required setting),
+   MEDIUM misleads, LOW cosmetic.
 5. Call write_report once with a short markdown report.
 """
 
@@ -43,7 +45,7 @@ class DriftReport(BaseModel):
 
 
 def build_agent(repo: str, run_tag: str = "") -> Agent:
-    """One session per repo so a follow-up run keeps context."""
+    """Stable session per repo. A follow-up run also needs thread_id to see earlier turns."""
     # OpenMinion 0.1.24 does not show output_type's schema to the model (issue #853), and long
     # instructions get cut (#811), so a short JSON example is in INSTRUCTIONS instead.
     return Agent(

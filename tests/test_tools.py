@@ -65,3 +65,11 @@ def test_report_written_since(tmp_path):
 def test_code_surface_reads_console_scripts(tmp_path):
     (tmp_path / "pyproject.toml").write_text('[project.scripts]\nmy-cli = "pkg.app:main"\n')
     assert tools.code_surface(str(tmp_path))["console_scripts"] == ["my-cli -> pkg.app:main"]
+
+
+
+def test_read_tools_are_counted():
+    tools.TOOL_CALLS["read"] = 0
+    tools.list_doc_files(REPO)
+    tools.search_code(REPO, "TODO_PATH")
+    assert tools.TOOL_CALLS["read"] == 2

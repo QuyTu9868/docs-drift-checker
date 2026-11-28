@@ -1,6 +1,8 @@
-"""Score the agent against the planted drift in demo_repo (needs a model).
+"""Score the agent (needs a model).
 
-python eval.py [runs]   -> detection recall, fix accuracy, false positives per run
+python eval.py [runs]
+  demo_repo:  4 planted mismatches -> detected, correct fix, extra findings per run
+  demo_clean: README is correct    -> any HIGH/MEDIUM finding is a false positive
 """
 import sys
 import time
@@ -11,6 +13,7 @@ from openminion import ProviderError
 from main import NoWorkDone, auto_approve_report, check
 
 REPO = "demo_repo"
+CLEAN_REPO = "demo_clean"
 # (keyword in the claim, keyword the fix must name; None = any fix is fine)
 EXPECTED = [("TODO_FILE", "TODO_PATH"), ("--done", "--all"), ("remove", "done"), ("export", None)]
 
@@ -41,7 +44,18 @@ def main() -> None:
             print(f"run {r}: no structured output, raw reply: {report[:600]!r}")
             continue
         found, fixed, extra = score(report)
-        print(f"run {r}: detected {found}/{n}, correct fix {fixed}/{n}, false positives {extra}")
+        print(f"run {r}: detected {found}/{n}, correct fix {fixed}/{n}, extra findings {extra}")
+    for r in range(1, runs + 1):
+        try:
+            report = check(CLEAN_REPO, auto_approve_report, run_tag=f"-clean{time.time_ns()}")
+        except (ProviderError, NoWorkDone) as exc:
+            print(f"clean run {r}: failed ({type(exc).__name__})")
+            continue
+        if isinstance(report, str):
+            print(f"clean run {r}: no structured output")
+            continue
+        bad = [f.claim for f in report.findings if f.severity.upper() in {"HIGH", "MEDIUM"}]
+        print(f"clean run {r}: false positives {len(bad)} {bad[:3]}")
 
 
 if __name__ == "__main__":

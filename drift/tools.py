@@ -125,33 +125,43 @@ def code_surface(repo: str) -> dict[str, list[str]]:
 
 # ---- OpenMinion tool wrappers ----
 
+# Counts read-tool calls so the app can tell "did the work" from "replied without tools"
+# (a canned guardrail reply or an instant empty answer). The caller resets it per run.
+TOOL_CALLS = {"read": 0}
+
+
 @tool(min_scope="READ_ONLY", idempotent=True)
 def list_doc_files(repo: str) -> str:
     """List markdown docs in the repo."""
+    TOOL_CALLS["read"] += 1
     return "\n".join(list_docs(repo))
 
 
 @tool(min_scope="READ_ONLY", idempotent=True)
 def read_file(repo: str, path: str) -> str:
     """Read a file in the repo with line numbers."""
+    TOOL_CALLS["read"] += 1
     return read_text(repo, path)
 
 
 @tool(min_scope="READ_ONLY", idempotent=True)
 def search_code(repo: str, pattern: str) -> str:
     """Regex search in source files. Use it to check that a documented flag, function or file exists."""
+    TOOL_CALLS["read"] += 1
     return "\n".join(grep_code(repo, pattern)) or "no matches"
 
 
 @tool(min_scope="READ_ONLY", idempotent=True)
 def run_help(repo: str, command: str) -> str:
     """Run `python script.py --help` or `--version` to compare real CLI output with the docs. Nothing else can run."""
+    TOOL_CALLS["read"] += 1
     return run_safe(repo, command)
 
 
 @tool(min_scope="READ_ONLY", idempotent=True)
 def list_code_surface(repo: str) -> str:
     """List the env vars, CLI subcommands (with their arguments) and flags the code really defines. Use it to name the correct replacement in suggested_fix."""
+    TOOL_CALLS["read"] += 1
     return "\n".join(f"{k}: {', '.join(v) or '-'}" for k, v in code_surface(repo).items())
 
 
