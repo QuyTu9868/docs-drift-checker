@@ -4,6 +4,8 @@ An agent built on the **OpenMinion 0.1 Python SDK** that finds places where a re
 disagree with its real code: a command that no longer exists, a renamed flag, a wrong env var.
 Built for Cortensor Hackathon #5.
 
+**Demo video (1 min):** https://youtu.be/RsJm3CP_xcw
+
 **At a glance**
 
 ```bash
