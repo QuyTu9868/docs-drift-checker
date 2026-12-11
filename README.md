@@ -4,7 +4,16 @@ An agent built on the **OpenMinion 0.1 Python SDK** that finds places where a re
 disagree with its real code: a command that no longer exists, a renamed flag, a wrong env var.
 Built for Cortensor Hackathon #5.
 
-**Demo video (1 min):** https://youtu.be/RsJm3CP_xcw
+**Demo video (1 min):** https://youtu.be/RsJm3CP_xcw (the approval prompt `Allow? [y/N]` is at 0:25)
+
+**For judges, where the evidence is:**
+
+| criterion | evidence |
+|---|---|
+| works, useful outcome | [eval results](#result-on-the-demo-repo); real bug found in openminion-examples: [report](examples/real-run-openminion-examples.md), [fix PR #2](https://github.com/openminion/openminion-examples/pull/2); limits on a larger repo: [report](examples/real-run-openminion-eval.md) |
+| SDK usage | [drift/tools.py](drift/tools.py) (`READ_ONLY` tools, approval-gated write), [main.py](main.py) (`approval_callback`, `output_type`, `result.stats`, typed errors) |
+| reproducible | `openminion==0.1.25` pinned; `pytest -q` runs 18 offline tests with no key; [eval.py](eval.py) |
+| findings, feedback | [FINDINGS.md](FINDINGS.md) (10 findings, re-checked on 0.1.25, plus "What we learned"); issues [#852](https://github.com/openminion/openminion/issues/852), [#853](https://github.com/openminion/openminion/issues/853), [#870](https://github.com/openminion/openminion/issues/870) |
 
 **At a glance**
 
