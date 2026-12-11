@@ -1,4 +1,19 @@
-# Findings on OpenMinion 0.1.24 (Building Blocks Tested)
+# Findings on OpenMinion 0.1.24, re-checked on 0.1.25 (Building Blocks Tested)
+
+## Status on 0.1.25 (re-checked 2026-12-11)
+
+| # | finding | on 0.1.25 | how checked |
+|---|---|---|---|
+| 1 | callback errors hidden | still reproduces: `State machine error: RUNTIME_ERROR: <lambda>() takes 1 positional argument but 3 were given` as a normal reply | `examples/recheck_findings.py` |
+| 2 | `output_type` schema not sent | still reproduces: `api/agent.py` uses `output_type` only to parse the reply | source |
+| 3 | `default:` prefix | still reproduces: `'default: OK.'` | `examples/recheck_findings.py` |
+| 4 | large default prompt on free tiers | not re-checked (needs a Groq key) | |
+| 5 | provider errors looked like output | not re-checked | |
+| 6 | stale Groq model in `--list-providers` | not re-checked (needs a Groq key) | |
+| 7 | canned reply as completed run (#870) | not re-run; #870 still open | |
+| 8 | 503 is a generic `PROVIDER_ERROR` | still reproduces: only `RATE_LIMITED` and `TIMEOUT` are classified (`providers/diagnostics.py`) | source |
+| 9 | JSON format in instructions skips tools | not re-run | |
+| 10 | follow-ups need `thread_id` | still reproduces: second run answered `I do not have a record of a code word.` | `examples/recheck_findings.py` |
 
 Environment: Windows 11, Python 3.14, OpenMinion 0.1.24, Gemini (`gemini-3.1-flash-lite`) via the
 `gemini` provider preset.

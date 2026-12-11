@@ -109,7 +109,7 @@ instead of returning an empty "no drift" result.
 
 ## Building blocks tested and what we learned
 
-See [FINDINGS.md](FINDINGS.md): what worked, plus 10 rough edges found in OpenMinion 0.1.24 (hidden
+See [FINDINGS.md](FINDINGS.md): what worked, plus 10 rough edges found in OpenMinion 0.1.24, 5 re-confirmed on 0.1.25 (hidden
 `approval_callback` errors, `output_type` not showing the schema to the model, large default prompt
 on free tiers, and more).
 
