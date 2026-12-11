@@ -29,8 +29,10 @@ Real output on the demo repo (from a saved report):
   ([#852](https://github.com/openminion/openminion/issues/852),
   [#853](https://github.com/openminion/openminion/issues/853),
   [#870](https://github.com/openminion/openminion/issues/870)).
-- Found a real doc bug in OpenMinion's own examples: the `research-brief` quickstart runs without
-  the required `OPENMINION_CONFIG` / `--config`, so it exits with an error. Fix PR:
+- The tool found a real doc bug in OpenMinion's own examples: the `research-brief` quickstart runs
+  without the required `OPENMINION_CONFIG` / `--config`, so it exits with an error. Found in 2 of 2
+  runs, checked by hand; full output and precision (2 false positives out of 6):
+  [examples/real-run-openminion-examples.md](examples/real-run-openminion-examples.md). Fix PR:
   [openminion-examples#2](https://github.com/openminion/openminion-examples/pull/2).
 - Works in CI: `python main.py <repo> --ci` exits 1 on any HIGH finding.
 
