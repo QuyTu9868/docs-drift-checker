@@ -34,6 +34,10 @@ Real output on the demo repo (from a saved report):
   runs, checked by hand; full output and precision (2 false positives out of 6):
   [examples/real-run-openminion-examples.md](examples/real-run-openminion-examples.md). Fix PR:
   [openminion-examples#2](https://github.com/openminion/openminion-examples/pull/2).
+- Limits, shown honestly: on a larger repo (openminion-eval, 160 `.py` files) 6 runs found no real
+  drift, gave false positives that led to 3 tool fixes, and then hit the SDK token budget. Those
+  runs now fail loudly instead of passing CI:
+  [examples/real-run-openminion-eval.md](examples/real-run-openminion-eval.md).
 - Works in CI: `python main.py <repo> --ci` exits 1 on any HIGH finding.
 
 ## What it does

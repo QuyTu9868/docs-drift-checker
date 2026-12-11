@@ -27,7 +27,7 @@ class FakeAgent:
         self.turn += 1
         if self.turn == 1:
             return self.work()
-        return SimpleNamespace(output=REPORT, text="")
+        return SimpleNamespace(output=REPORT, text="", stats={"steps": 1})
 
 
 def use(monkeypatch, *agents):
@@ -37,7 +37,7 @@ def use(monkeypatch, *agents):
 
 
 def test_canned_reply_without_tools_raises_no_work_done(monkeypatch, tmp_path):
-    use(monkeypatch, FakeAgent(lambda: SimpleNamespace(output=None, text="I could not safely update")))
+    use(monkeypatch, FakeAgent(lambda: SimpleNamespace(output=None, text="I could not safely update", stats={})))
     with pytest.raises(main.NoWorkDone):
         main.check(str(tmp_path), approve=lambda *a: True)
 
@@ -55,9 +55,10 @@ def test_503_is_retried_then_succeeds(monkeypatch, tmp_path):
         raise ProviderError("PROVIDER_ERROR: openai request failed with HTTP 503")
     def work():
         tools.list_doc_files(str(tmp_path))
-        return SimpleNamespace(output=None, text="done")
+        return SimpleNamespace(output=None, text="done", stats={})
     use(monkeypatch, FakeAgent(busy), FakeAgent(work))
     assert main.check(str(tmp_path), approve=lambda *a: True) == REPORT
+    assert main.LAST_STATS == {"work": {}, "json": {"steps": 1}}
 
 
 def test_non_transient_error_is_not_retried(monkeypatch, tmp_path):
@@ -65,4 +66,20 @@ def test_non_transient_error_is_not_retried(monkeypatch, tmp_path):
         raise ProviderError("PROVIDER_ERROR: HTTP 401 invalid key")
     use(monkeypatch, FakeAgent(auth))
     with pytest.raises(ProviderError):
+        main.check(str(tmp_path), approve=lambda *a: True)
+
+
+def test_zero_claims_checked_is_a_failure_not_a_clean_pass(monkeypatch, tmp_path):
+    empty = DriftReport(repo="r", claims_checked=0, summary="token budget", findings=[])
+
+    class GaveUp(FakeAgent):
+        def run(self, message, **kw):
+            self.turn += 1
+            if self.turn == 1:
+                tools.list_doc_files(str(tmp_path))
+                return SimpleNamespace(output=None, text="budget exhausted", stats={})
+            return SimpleNamespace(output=empty, text="", stats={})
+
+    use(monkeypatch, GaveUp(None))
+    with pytest.raises(main.NoWorkDone):
         main.check(str(tmp_path), approve=lambda *a: True)
