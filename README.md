@@ -113,6 +113,9 @@ To run it on every pull request, copy [examples/docs-drift.yml](examples/docs-dr
   run found all 4. The usual miss is `remove 3`: the agent says "remove from docs" where the key
   expects `done <id>`. That key is debatable (`done` marks a task finished, it does not delete it).
 - `demo_clean` is a control repo whose README is correct. 0 false positives in 5 runs.
+- Second model, `gemini-3.5-flash` (`eval.py 3`, 2026-12-11): the one completed run found 4/4 with
+  4/4 correct fixes, including `remove 3` -> `done <id>`. Of the other runs, 1 hit the #870 canned
+  reply (caught as `NoWorkDone`) and 4 hit the free-tier rate limit, so this is a single data point.
 - Run 4 is the SDK bug from #870. The app detects that no tool ran and fails loudly instead of
   reporting "no drift".
 
